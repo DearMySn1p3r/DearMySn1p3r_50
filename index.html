@@ -677,6 +677,7 @@ details.more summary::-webkit-details-marker{display:none}
             <div class="pill" id="colFilter"></div>
             <button class="btn" id="colSel">선택</button>
             <button class="btn" data-import>가져오기</button>
+            <button class="btn btn-primary" id="colMineAll" hidden>받은 카드 모두 내 카드로</button>
             <button class="btn" id="colDelShared" style="color:#e2557f" hidden>받은 카드 모두 삭제</button>
             <button class="btn" id="colReset" style="color:#e2557f">컬렉션 초기화</button>
             <label class="search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="colSearch" placeholder="이름 검색" aria-label="이름 검색"></label>
@@ -1053,7 +1054,7 @@ const visCards=()=>{const q=colQuery.trim().toLowerCase();return srcCards().filt
 function renderCollection(){const grid=$('#colGrid');clearFits(grid);grid.innerHTML='';
   const nSh=cards.filter(c=>c.shared).length;if(!nSh)colSrc='mine';
   $('#colSrc').hidden=!nSh;$$('#colSrc button').forEach(b=>{b.classList.toggle('on',b.dataset.s===colSrc);b.textContent=(b.dataset.s==='mine'?'내 카드 ':'받은 카드 ')+(b.dataset.s==='mine'?cards.length-nSh:nSh);});
-  $('#colDelShared').hidden=colSrc!=='shared';
+  $('#colDelShared').hidden=colSrc!=='shared';$('#colMineAll').hidden=colSrc!=='shared';
   const base=srcCards();
   $('#colCount').textContent=base.length+'장';const ownedN=base.filter(c=>meta.owned[c.id]).length;$('#colOwned').textContent=base.length?` · 보유 ${ownedN}종`:'';
   const tiers=[...new Set(base.map(c=>c.stars))].sort((a,b)=>b-a);if(colFilter&&!tiers.includes(colFilter))colFilter=0;
@@ -1075,6 +1076,8 @@ $('#colFilter').addEventListener('click',e=>{const b=e.target.closest('button');
 $('#colSearch').addEventListener('input',e=>{colQuery=e.target.value;renderCollection();});
 $('#colSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;colSrc=b.dataset.s;colFilter=0;sel.clear();renderCollection();});
 $('#colDelShared').addEventListener('click',async()=>{const ids=cards.filter(c=>c.shared).map(c=>c.id);if(!ids.length)return;if(!confirm(`공유 받은 카드 ${ids.length}장을 모두 삭제할까요? 공유 받은 배너도 같이 지워져요.`))return;await deleteCards(ids,true);colSrc='mine';refreshViews();toast(`받은 카드 ${ids.length}장을 삭제했어요`);});
+$('#colMineAll').addEventListener('click',async()=>{const ids=cards.filter(c=>c.shared).map(c=>c.id);if(!ids.length)return;if(!confirm(`받은 카드 ${ids.length}장을 모두 내 카드로 가져올까요? 가져온 카드는 편집하고 내 배너에 넣을 수 있어요. (다시 공유는 안 돼요)`))return;
+  sel.clear();selMode=false;colSrc='mine';await toMine(ids);toast(`카드 ${ids.length}장을 내 카드로 가져왔어요`);});
 $('#colSel').addEventListener('click',()=>{selMode=!selMode;sel.clear();renderCollection();});
 $('#selDone').addEventListener('click',()=>{selMode=false;sel.clear();renderCollection();});
 $('#selAll').addEventListener('click',()=>{const vis=visCards();const all=vis.every(c=>sel.has(c.id));vis.forEach(c=>all?sel.delete(c.id):sel.add(c.id));renderCollection();});
