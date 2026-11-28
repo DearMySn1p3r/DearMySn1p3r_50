@@ -677,8 +677,6 @@ details.more summary::-webkit-details-marker{display:none}
             <div class="pill" id="colFilter"></div>
             <button class="btn" id="colSel">선택</button>
             <button class="btn" data-import>가져오기</button>
-            <button class="btn btn-primary" id="colMineAll" hidden>받은 카드 모두 내 카드로</button>
-            <button class="btn btn-primary" id="colOwnAll" hidden>가져온 카드 모두 내 카드로</button>
             <button class="btn" id="colDelShared" style="color:#e2557f" hidden>받은 카드 모두 삭제</button>
             <button class="btn" id="colReset" style="color:#e2557f">컬렉션 초기화</button>
             <label class="search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="colSearch" placeholder="이름 검색" aria-label="이름 검색"></label>
@@ -1055,7 +1053,7 @@ const visCards=()=>{const q=colQuery.trim().toLowerCase();return srcCards().filt
 function renderCollection(){const grid=$('#colGrid');clearFits(grid);grid.innerHTML='';
   const nSh=cards.filter(c=>c.shared).length;if(!nSh)colSrc='mine';
   $('#colSrc').hidden=!nSh;$$('#colSrc button').forEach(b=>{b.classList.toggle('on',b.dataset.s===colSrc);b.textContent=(b.dataset.s==='mine'?'내 카드 ':'받은 카드 ')+(b.dataset.s==='mine'?cards.length-nSh:nSh);});
-  $('#colDelShared').hidden=colSrc!=='shared';$('#colMineAll').hidden=colSrc!=='shared';$('#colOwnAll').hidden=colSrc!=='mine'||!cards.some(c=>c.recv&&!c.shared);
+  $('#colDelShared').hidden=colSrc!=='shared';
   const base=srcCards();
   $('#colCount').textContent=base.length+'장';const ownedN=base.filter(c=>meta.owned[c.id]).length;$('#colOwned').textContent=base.length?` · 보유 ${ownedN}종`:'';
   const tiers=[...new Set(base.map(c=>c.stars))].sort((a,b)=>b-a);if(colFilter&&!tiers.includes(colFilter))colFilter=0;
@@ -1077,11 +1075,6 @@ $('#colFilter').addEventListener('click',e=>{const b=e.target.closest('button');
 $('#colSearch').addEventListener('input',e=>{colQuery=e.target.value;renderCollection();});
 $('#colSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;colSrc=b.dataset.s;colFilter=0;sel.clear();renderCollection();});
 $('#colDelShared').addEventListener('click',async()=>{const ids=cards.filter(c=>c.shared).map(c=>c.id);if(!ids.length)return;if(!confirm(`공유 받은 카드 ${ids.length}장을 모두 삭제할까요? 공유 받은 배너도 같이 지워져요.`))return;await deleteCards(ids,true);colSrc='mine';refreshViews();toast(`받은 카드 ${ids.length}장을 삭제했어요`);});
-$('#colMineAll').addEventListener('click',async()=>{const ids=cards.filter(c=>c.shared).map(c=>c.id);if(!ids.length)return;if(!confirm(`받은 카드 ${ids.length}장을 모두 내 카드로 가져올까요? 가져온 카드는 편집하고 내 배너에 넣을 수 있어요. (다시 공유는 안 돼요)`))return;
-  sel.clear();selMode=false;colSrc='mine';await toMine(ids);toast(`카드 ${ids.length}장을 내 카드로 가져왔어요`);});
-async function toOwn(ids){for(const id of ids){const c=cards.find(x=>x.id===id);if(!c||c.shared||!c.recv)continue;delete c.recv;try{await DB.put(c);}catch(e){}}saveMeta();refreshViews();}
-$('#colOwnAll').addEventListener('click',async()=>{const ids=cards.filter(c=>c.recv&&!c.shared).map(c=>c.id);if(!ids.length)return;if(!confirm(`'가져옴' 표시된 카드 ${ids.length}장을 완전히 내 카드로 바꿀까요? 내가 만든 카드처럼 다시 공유도 할 수 있어요.`))return;
-  await toOwn(ids);toast(`카드 ${ids.length}장을 내 카드로 바꿨어요`);});
 $('#colSel').addEventListener('click',()=>{selMode=!selMode;sel.clear();renderCollection();});
 $('#selDone').addEventListener('click',()=>{selMode=false;sel.clear();renderCollection();});
 $('#selAll').addEventListener('click',()=>{const vis=visCards();const all=vis.every(c=>sel.has(c.id));vis.forEach(c=>all?sel.delete(c.id):sel.add(c.id));renderCollection();});
@@ -1105,7 +1098,7 @@ function renderDetail(){const c=D.c,f=$('#dFit');clearFits(f.parentNode);f.inner
    <div class="dtags">${ownChip(c)}${isPU?'<span class="chip pu">PICK UP</span>':''}${c.art.post?'<span class="chip">각성 일러 ✦</span>':''}</div>
    ${lines.length?`<div class="dline" id="dLine">${esc(lines[D.li%lines.length])}<small>${D.li%lines.length+1} / ${lines.length} · 눌러서 다음 대사</small></div>`:'<div class="note">등록된 대사가 없어요.</div>'}
    <div class="dacts"><button class="btn btn-primary wide" data-a="reveal">▶ 가챠 연출 보기</button>${c.shared?'':'<button class="btn" data-a="edit">편집</button>'}<button class="btn" data-a="pu">${isPU?'픽업 해제':'★ 픽업 지정'}</button>
-   <button class="btn" data-a="png">카드 PNG</button><button class="btn" data-a="scene">가챠 화면 PNG</button>${c.shared?'<button class="btn" data-a="mine">내 카드로 가져오기</button>':c.recv?'<button class="btn" data-a="own">내 카드로 만들기</button>':'<button class="btn" data-a="share">공유 링크</button>'}<button class="btn btn-danger" data-a="del">삭제</button></div>${c.shared?'<div class="note">공유 받은 카드는 편집하거나 다시 공유할 수 없어요. 내 카드로 가져오면 편집하고 내 배너에 넣을 수 있어요.</div>':c.recv?'<div class="note">공유 받아서 가져온 카드예요. \'내 카드로 만들기\'를 누르면 다시 공유도 할 수 있어요.</div>':''}`;
+   <button class="btn" data-a="png">카드 PNG</button><button class="btn" data-a="scene">가챠 화면 PNG</button>${c.shared?'<button class="btn" data-a="mine">내 카드로 가져오기</button>':c.recv?'':'<button class="btn" data-a="share">공유 링크</button>'}<button class="btn btn-danger${c.recv&&!c.shared?' wide':''}" data-a="del">삭제</button></div>${c.shared?'<div class="note">공유 받은 카드는 편집하거나 다시 공유할 수 없어요. 내 카드로 가져오면 편집하고 내 배너에 넣을 수 있어요.</div>':c.recv?'<div class="note">공유 받아서 가져온 카드라 다시 공유할 수는 없어요.</div>':''}`;
   const dl=$('#dLine');if(dl)dl.addEventListener('click',()=>{D.li++;renderDetail();});
   $$('#dRight [data-a]').forEach(b=>b.addEventListener('click',()=>detailAct(b.dataset.a)));}
 async function detailAct(a){const c=D.c;
@@ -1114,7 +1107,6 @@ async function detailAct(a){const c=D.c;
   else if(a==='pu'){const p=meta.banner.pickup,i=p.indexOf(c.id);if(i>=0)p.splice(i,1);else p.push(c.id);saveMeta();renderDetail();refreshViews();}
   else if(a==='share')openShare('cards',[c]);
   else if(a==='mine'){await toMine([c.id]);renderDetail();toast('내 카드로 가져왔어요');}
-  else if(a==='own'){await toOwn([c.id]);renderDetail();toast('내 카드로 바꿨어요 — 이제 공유도 돼요');}
   else if(a==='png')exportCardPNG(c,D.side);else if(a==='scene')exportScenePNG(c,D.side);
   else if(a==='del'){if(!confirm(`'${dispName(c)}' 카드를 삭제할까요?`))return;await DB.del(c.id);cards=cards.filter(x=>x.id!==c.id);
     unpickAll(c.id);delete meta.owned[c.id];saveMeta();if(draft.id===c.id){draft.id=null;syncForm();}closeDetail();refreshViews();toast('삭제했어요');}}
